@@ -19,10 +19,12 @@ const API_CONFIG = {
         goldSilver: {
             gold: {
                 price_pkr_tola: 185000,
+                price_gram_24k: 15861,
                 change24h: 0.75
             },
             silver: {
                 price_pkr_tola: 2180,
+                price_gram: 187,
                 change24h: -0.32
             }
         }
@@ -36,6 +38,8 @@ class IslamicFinanceCalculator {
         this.usingDemo = false;
         this.apiData = API_CONFIG.DEMO_DATA;
         this.lastUpdate = new Date();
+        this.savingsType = 'islamic';
+        this.selectedMetal = 'gold';
         
         this.init();
     }
@@ -311,16 +315,73 @@ class IslamicFinanceCalculator {
     // Calculator functions
     openCalculator(type) {
         console.log(`Opening ${type} calculator`);
-        
-        // Show a working calculator notification
-        this.showNotification(
-            `${type.replace('-', ' & ').replace(/\b\w/g, l => l.toUpperCase())} Calculator is ready!`,
-            'info',
-            2000
-        );
-        
-        // Here you would implement the actual calculator modal
-        alert(`${type} calculator functionality coming soon!\n\nData Status: ${this.usingDemo ? 'Demo Mode' : 'Live Data'}`);
+
+        const modal = document.getElementById('calculatorModal');
+        const title = document.getElementById('calculatorTitle');
+        const content = document.getElementById('calculatorContent');
+        if (!modal || !title || !content) {
+            console.error('Calculator modal elements not found');
+            return;
+        }
+
+        const calculatorConfig = {
+            'savings': {
+                title: 'Savings Calculator',
+                getHTML: () => this.getSavingsCalculatorHTML(),
+                init: () => this.initSavingsCalculator()
+            },
+            'mutual-funds': {
+                title: 'Mutual Funds Calculator',
+                getHTML: () => this.getMutualFundsCalculatorHTML(),
+                init: () => this.initMutualFundsCalculator()
+            },
+            'gold-silver': {
+                title: 'Gold & Silver Calculator',
+                getHTML: () => this.getGoldSilverCalculatorHTML(),
+                init: () => this.initGoldSilverCalculator()
+            },
+            'currency': {
+                title: 'Currency Converter',
+                getHTML: () => this.getCurrencyCalculatorHTML(),
+                init: () => this.initCurrencyCalculator()
+            }
+        };
+
+        const config = calculatorConfig[type];
+        if (!config) {
+            this.showNotification(`Unknown calculator type: ${type}`, 'error', 3000);
+            return;
+        }
+
+        title.textContent = config.title;
+        content.innerHTML = config.getHTML();
+        modal.classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+
+        if (typeof config.init === 'function') {
+            config.init();
+        }
+    }
+
+    closeCalculator() {
+        const modal = document.getElementById('calculatorModal');
+        if (modal) {
+            modal.classList.add('hidden');
+        }
+        document.body.style.overflow = '';
+    }
+
+    calculateMudarabahProfit(principal, annualRate, months) {
+        return principal * (annualRate / 100) * (months / 12);
+    }
+
+    formatCurrency(amount, currency = 'PKR') {
+        return new Intl.NumberFormat('en-PK', {
+            style: 'currency',
+            currency,
+            minimumFractionDigits: 0,
+            maximumFractionDigits: 0
+        }).format(amount);
     }
 }
 
@@ -328,6 +389,12 @@ class IslamicFinanceCalculator {
 function openCalculator(type) {
     if (window.calculatorApp) {
         window.calculatorApp.openCalculator(type);
+    }
+}
+
+function closeCalculator() {
+    if (window.calculatorApp) {
+        window.calculatorApp.closeCalculator();
     }
 }
 
@@ -395,6 +462,22 @@ document.addEventListener('DOMContentLoaded', function() {
     console.log('✅ Islamic Finance Calculator ready!');
     console.log('📱 Environment: Netlify Production');
     console.log('🔧 CORS: Fixed with proxy configuration');
+
+    // Close modal on Escape key or backdrop click
+    document.addEventListener('keydown', function(event) {
+        if (event.key === 'Escape') {
+            closeCalculator();
+        }
+    });
+
+    const modal = document.getElementById('calculatorModal');
+    if (modal) {
+        modal.addEventListener('click', function(event) {
+            if (event.target === modal || event.target.hasAttribute('data-modal-backdrop')) {
+                closeCalculator();
+            }
+        });
+    }
 });
 
 // Cleanup on page unload

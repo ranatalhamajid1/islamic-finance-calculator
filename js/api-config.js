@@ -30,7 +30,6 @@ async function fetchWithCORS(url, options = {}) {
             ...options,
             headers: {
                 'Content-Type': 'application/json',
-                'Access-Control-Allow-Origin': '*',
                 ...options.headers
             },
             mode: 'cors'
